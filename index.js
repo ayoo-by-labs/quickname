@@ -1,16 +1,12 @@
-// The Sage design tokens, fonts, icons, shapes and favicons come from the branding submodule
+// The Sage design tokens, fonts, icons, favicons and backdrop script come from the branding submodule
 // (ayoo-by/branding), imported as modules (see the [[rules]] in wrangler.toml), so this file
 // keeps no copy of them. Bump the submodule to pick up a brand change.
 import sageTokens from "./branding/tokens/tokens.css";
 import sunIcon from "./branding/icons/sun.svg";
 import monitorIcon from "./branding/icons/monitor.svg";
 import moonIcon from "./branding/icons/moon.svg";
-import cookie9Shape from "./branding/shapes/cookie-9.svg";
-import clover4Shape from "./branding/shapes/clover-4.svg";
-import pillShape from "./branding/shapes/pill.svg";
-import sunnyShape from "./branding/shapes/sunny.svg";
-import softBurstShape from "./branding/shapes/soft-burst.svg";
-import gemShape from "./branding/shapes/gem.svg";
+import meshLib from "./branding/js/stripe-gradient.js";
+import backdropLib from "./branding/js/backdrop.js";
 import faviconSvg from "./branding/favicons/favicon.svg";
 import faviconIco from "./branding/favicons/favicon.ico";
 import favicon96 from "./branding/favicons/favicon-96x96.png";
@@ -127,15 +123,14 @@ const sageTokensCss = sageTokens.replaceAll('url("../fonts/', 'url("/qnfont/');
 // Renders a branding icon the way the Sage theme's icon partial does.
 const sageIcon = (svg) => svg.trim().replace(/^<svg[^>]*>/, '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">');
 
-// The shape field behind the hero stage: the same six Material 3 Expressive shapes, in the same
-// order and tones, as the ayoo.by theme's shapes partial. Each is name:tone, the tone a .shape--<tone> colour.
-const sageShapes = [[cookie9Shape, "a"], [clover4Shape, "b"], [pillShape, "c"], [sunnyShape, "a"], [softBurstShape, "b"], [gemShape, "d"]];
-const shapeField = `<div class="shapes shapes--hero" aria-hidden="true">${sageShapes.map(([svg, tone]) => `<span class="shape shape--${tone}"><svg viewBox="0 0 100 100" focusable="false"><path fill="currentColor" d="${/\sd="([^"]+)"/.exec(svg)[1]}"/></svg></span>`).join("")}</div>`;
+// The mesh gradient behind the whole page; /qnglass animates it. Its CSS paints a static
+// gradient for when the script does not run.
+const meshCanvas = `<canvas class="hero__mesh" data-sage-mesh aria-hidden="true"></canvas>`;
 
 // Paths the GET dispatch serves itself; a submitted alias must not shadow them.
 // Compared against the already-lowercased alias, so the entries stay lowercase.
-// "qnmesh" served the retired WebGL mesh-gradient library and stays reserved.
-const reservedPaths = ["awnvbg", "c2vydmljzs13b3jrzxi", "qnmesh"];
+// "qnmesh" and "qnglass" serve the branding mesh-gradient library and backdrop module.
+const reservedPaths = ["awnvbg", "c2vydmljzs13b3jrzxi", "qnmesh", "qnglass"];
 
 async function handleRequest(request, randValues, time) {
 	// Nonce generation must occur prior to defining response bodies.
@@ -192,41 +187,16 @@ ${sageTokensCss}
 			border-radius: var(--corner-small);
 		}
 
-		/* ---- Shapes: the expressive backdrop ----------------------------------
-		   Material 3 Expressive shapes in the sage containers, drifting slowly behind
-		   the glass stage. Decorative only. */
-		.shapes { position: absolute; overflow: hidden; pointer-events: none; }
-		.shape { position: absolute; display: block; aspect-ratio: 1; will-change: transform; }
-		.shape svg { width: 100%; height: 100%; }
-		.shape--a { color: var(--primary-container); }
-		.shape--b { color: var(--secondary-container); }
-		.shape--c { color: var(--tertiary-container); }
-		.shape--d { color: var(--surface-container-highest); }
-		.shapes--hero {
-			top: var(--pad-y); left: var(--pad-x);
-			width: calc(100% - 2 * var(--pad-x));
-			height: calc(100% - 2 * var(--pad-y));
-			z-index: 0;
-			border-radius: var(--corner-extra-extra-large);
-			background: var(--surface-container);
+		/* ---- Mesh gradient: the animated backdrop -----------------------------
+		   Fills the viewport behind the stage. The library colours it from
+		   --gradient-color-1..4; the CSS gradient shows when it does not run (no
+		   script, no WebGL, reduced motion). Decorative only. */
+		.hero__mesh {
+			position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; display: block;
+			--gradient-color-1: var(--mesh-1); --gradient-color-2: var(--mesh-2);
+			--gradient-color-3: var(--mesh-3); --gradient-color-4: var(--mesh-4);
+			background: linear-gradient(135deg, var(--mesh-3) 0%, var(--mesh-1) 38%, var(--mesh-4) 70%, var(--mesh-2) 100%);
 		}
-		.shapes--hero .shape:nth-child(1) { width: 30%; left: -6%; top: -14%; animation: shape-drift-1 38s var(--ease-ambient) infinite alternate; }
-		.shapes--hero .shape:nth-child(2) { width: 22%; right: -4%; top: 6%; animation: shape-drift-2 44s var(--ease-ambient) infinite alternate; }
-		.shapes--hero .shape:nth-child(3) { width: 18%; left: 41%; top: 36%; animation: shape-drift-3 52s var(--ease-ambient) infinite alternate; }
-		.shapes--hero .shape:nth-child(4) { width: 24%; left: 5%; bottom: -14%; animation: shape-drift-2 48s var(--ease-ambient) infinite alternate-reverse; }
-		.shapes--hero .shape:nth-child(5) { width: 20%; right: 12%; bottom: -10%; animation: shape-drift-1 41s var(--ease-ambient) infinite alternate-reverse; }
-		.shapes--hero .shape:nth-child(6) { width: 10%; left: 66%; top: 56%; animation: shape-drift-3 36s var(--ease-ambient) infinite alternate; }
-		@media (max-aspect-ratio: 4/5) {
-			.shapes--hero .shape:nth-child(1) { width: 70%; left: -22%; top: -6%; }
-			.shapes--hero .shape:nth-child(2) { width: 52%; right: -18%; top: 20%; }
-			.shapes--hero .shape:nth-child(3) { width: 40%; left: 30%; top: 44%; }
-			.shapes--hero .shape:nth-child(4) { width: 60%; left: -14%; bottom: -6%; }
-			.shapes--hero .shape:nth-child(5) { width: 46%; right: -12%; bottom: 16%; }
-			.shapes--hero .shape:nth-child(6) { width: 22%; left: 58%; top: 64%; }
-		}
-		@keyframes shape-drift-1 { to { transform: translate(6%, 8%) rotate(42deg) scale(1.08); } }
-		@keyframes shape-drift-2 { to { transform: translate(-7%, 6%) rotate(-36deg) scale(1.06); } }
-		@keyframes shape-drift-3 { to { transform: translate(5%, -7%) rotate(60deg) scale(0.94); } }
 
 		/* ---- Theme switch: an M3 Expressive connected toggle group -----------
 		   Options are round at rest, square their corners while pressed, and settle
@@ -262,10 +232,10 @@ ${sageTokensCss}
 		.theme-switch__btn .ico { width: 1.1rem; height: 1.1rem; }
 		.theme-switch__btn.is-active { background: color-mix(in srgb, var(--on-primary) 20%, transparent); color: var(--on-primary); border-radius: var(--corner-medium); }
 
-		/* ---- Hero: a Liquid Glass stage over the shape field ------------------ */
+		/* ---- Hero: a Liquid Glass stage over the mesh gradient ---------------- */
 		.hero { position: relative; }
 		.hero__stage {
-			position: relative; z-index: 1;
+			position: relative;
 			border-radius: var(--corner-extra-extra-large);
 			overflow: hidden;
 			background: var(--glass-fill-clear);
@@ -274,7 +244,7 @@ ${sageTokensCss}
 			box-shadow: inset 0 0 0 1px var(--glass-rim), inset 0 1px 0 0 var(--glass-highlight), inset 0 -24px 48px -36px var(--glass-highlight);
 			display: flex; flex-direction: column; align-items: center; justify-content: center;
 		}
-		/* The light the glass catches from the upper left: static, the shapes behind do the moving. */
+		/* The light the glass catches from the upper left: static, the mesh behind does the moving. */
 		.hero__stage::before {
 			content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
 			background: linear-gradient(150deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 30%, transparent 55%);
@@ -282,6 +252,24 @@ ${sageTokensCss}
 		[data-theme="dark"] .hero__stage::before {
 			background: linear-gradient(150deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 30%, transparent 55%);
 		}
+		/* The lens (/qnglass): the stage hands its glass to a .lens layer clipped to its outline,
+		   with a 1px rim; in Chromium --lens adds the SVG displacement that bends the mesh along
+		   the edges. The stage stays free of a stacking context so the layer's backdrop reaches the mesh. */
+		.hero__stage.has-lens { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+		.hero__stage.has-lens::before { display: none; }
+		.lens {
+			position: absolute; inset: 0; z-index: 0; pointer-events: none;
+			border-radius: inherit;
+			background: linear-gradient(150deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 30%, transparent 55%), var(--glass-fill-clear);
+			-webkit-backdrop-filter: blur(var(--glass-blur-clear)) saturate(var(--glass-saturate-clear));
+			backdrop-filter: var(--lens,) blur(var(--glass-blur-clear)) saturate(var(--glass-saturate-clear));
+			box-shadow: inset 0 1px 0 0 var(--glass-highlight), inset 0 -24px 48px -36px var(--glass-highlight);
+		}
+		[data-theme="dark"] .lens {
+			background: linear-gradient(150deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 30%, transparent 55%), var(--glass-fill-clear);
+		}
+		.lens__rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+		.lens__rim path { fill: none; stroke: var(--glass-rim); stroke-width: 2; }
 
 		/* Top bar */
 		.hero__topbar {
@@ -302,7 +290,6 @@ ${sageTokensCss}
 		/* Hero responsive */
 		@media (max-width: 620px) {
 			.hero__stage { border-radius: 1.75rem; }
-			.shapes--hero { border-radius: 1.75rem; }
 			.hero__topbar { padding: 0.9rem 1rem; }
 		}
 
@@ -329,8 +316,9 @@ ${sageTokensCss}
 		/* ---- Form: a neumorphic tray resting on the glass ---------------------
 		   The tray is opaque canvas, so the fields can be true neumorphic wells and
 		   the button a true raised surface; the glass around it stays one layer. */
-		.tagline { margin-top: 1rem; color: var(--on-surface-variant); font-size: clamp(1rem, 1.4vw, 1.12rem); }
-		.tagline s { color: var(--on-surface-variant); }
+		/* On clear glass over the moving mesh, small text stays on-surface: the mesh's darkest sage
+		   would drop on-surface-variant to about 3.6:1. */
+		.tagline { margin-top: 1rem; color: var(--on-surface); font-size: clamp(1rem, 1.4vw, 1.12rem); }
 		.qn-form {
 			margin-top: 1.8rem; width: 100%; max-width: 27rem;
 			display: flex; flex-direction: column; gap: 0.85rem;
@@ -391,11 +379,12 @@ ${sageTokensCss}
 
 		/* ---- Accessibility settings ---------------------------------------------- */
 		@media (prefers-reduced-transparency: reduce) {
-			.hero__stage { background: var(--surface-container-low); -webkit-backdrop-filter: none; backdrop-filter: none; }
+			.hero__stage, .lens { background: var(--surface-container-low); -webkit-backdrop-filter: none; backdrop-filter: none; }
+			.hero__stage.has-lens { background: none; }
 			.hero__stage::before { display: none; }
 		}
 		@media (prefers-contrast: more) {
-			.hero__stage { --glass-rim: var(--outline); }
+			.hero__stage, .lens { --glass-rim: var(--outline); }
 			.qn-form, .btn { outline: 1px solid var(--outline); outline-offset: -1px; }
 			.field { box-shadow: var(--neu-inset), inset 0 0 0 1px var(--outline); }
 		}
@@ -405,8 +394,6 @@ ${sageTokensCss}
 			html { scroll-behavior: auto; }
 			*, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 			.enter { opacity: 1 !important; transform: none !important; }
-			/* The shape field holds still in its resting arrangement. */
-			.shape { animation: none !important; }
 			.btn:active { transform: none; }
 		}
 	</style>`;
@@ -441,7 +428,13 @@ ${sageTokensCss}
 					</div>
 				</div>`;
 
-	const pageScripts = `	<script nonce="${scriptNonce}">
+	const pageScripts = `	<script type="module" nonce="${scriptNonce}">
+		import { Gradient } from "/qnmesh";
+		import { mesh, lens } from "/qnglass";
+		mesh(Gradient);
+		lens();
+	</script>
+	<script nonce="${scriptNonce}">
 	(function(){
 		var root = document.documentElement;
 		var mql = matchMedia("(prefers-color-scheme:dark)");
@@ -474,8 +467,8 @@ ${pageHead(randomTitle())}
 <body class="is-home">
 	<main>
 		<section class="hero">
-			${shapeField}
-			<div class="hero__stage">
+			${meshCanvas}
+			<div class="hero__stage" data-sage-lens>
 ${heroTopbar}
 				<div class="hero__head">
 					<h1 class="oops enter">This is not the page you were looking for<span class="hero__fn">.</span></h1>
@@ -497,8 +490,8 @@ ${pageHead("Quickname Link Shortener")}
 <body class="is-home">
 	<main>
 		<section class="hero">
-			${shapeField}
-			<div class="hero__stage">
+			${meshCanvas}
+			<div class="hero__stage" data-sage-lens>
 ${heroTopbar}
 				<div class="hero__head">
 					<h1 class="enter"><span class="hero__fn">Quickna</span><span class="hero__ln">me</span></h1>
@@ -629,6 +622,10 @@ self.addEventListener('fetch', function (event) {
 				return new Response(icon, { headers: { "content-type": "image/svg+xml" } });
 			} else if (pathname == "c2vydmljzs13b3jrzxi") {
 				return new Response(serviceWorker, { headers: { "content-type": "application/javascript" } });
+			} else if (pathname == "qnmesh") {
+				return new Response(meshLib, { headers: faviconHeaders("text/javascript") });
+			} else if (pathname == "qnglass") {
+				return new Response(backdropLib, { headers: faviconHeaders("text/javascript") });
 			} else if (pathname == "favicon.svg") {
 				return new Response(icon, { headers: faviconHeaders("image/svg+xml") });
 			} else if (pathname == "favicon.ico") {

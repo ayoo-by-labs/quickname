@@ -18,11 +18,15 @@ minify = true
 
 send_metrics = false
 
-# Sage design tokens, fonts, icons and favicons come from the branding submodule
-# (ayoo-by/branding) as imported modules: text for CSS and SVG, bytes for the rest.
+# Sage design tokens, fonts, icons, favicons and the backdrop script come from the branding
+# submodule (ayoo-by/branding) as imported modules: text for CSS, SVG and the browser-side
+# scripts in branding/js (served at /qnmesh and /qnglass), bytes for the rest. The two
+# script globs name the files and start with * because wrangler renames a file before it
+# loads it (<hash>-backdrop.js), so a pattern with a folder in it stops matching; a bare
+# **/*.js would also catch index.js itself.
 [[rules]]
 type = "Text"
-globs = ["**/*.css", "**/*.svg"]
+globs = ["**/*.css", "**/*.svg", "**/*stripe-gradient.js", "**/*backdrop.js"]
 fallthrough = true
 
 [[rules]]
