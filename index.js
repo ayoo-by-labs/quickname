@@ -12,6 +12,9 @@ import faviconSvg from "./branding/favicons/favicon.svg";
 import faviconIco from "./branding/favicons/favicon.ico";
 import favicon96 from "./branding/favicons/favicon-96x96.png";
 import appleTouchIcon from "./branding/favicons/apple-touch-icon.png";
+import appIcon192 from "./branding/favicons/web-app-manifest-192x192.png";
+import appIcon512 from "./branding/favicons/web-app-manifest-512x512.png";
+import sharedManifest from "./branding/favicons/site.webmanifest";
 import frauncesLatin from "./branding/fonts/Fraunces-Variable-latin.woff2";
 import frauncesLatinExt from "./branding/fonts/Fraunces-Variable-latin-ext.woff2";
 import frauncesItalicLatin from "./branding/fonts/Fraunces-Italic-Variable-latin.woff2";
@@ -100,13 +103,17 @@ async function getOtp(secret, time) {
 	return (otp).substr(otp.length - 6, 6);
 }
 
-// The eagle favicon (branding/favicons/favicon.svg). Both <link rel=icon> tags and the
-// /awnvbg PWA icon derive from this one string.
-const icon = faviconSvg;
-const iconHref = `data:image/svg+xml;base64,${btoa(icon)}`;
-// Raster/ICO favicons served at their canonical paths (see the GET dispatch below), so
-// browsers that hard-request /favicon.ico or iOS that probes /apple-touch-icon.png get the
-// eagle too, not a stale browser-cached icon. They are branding/favicons/* as bytes.
+// The web app manifest: the one ayoo.by serves, with this site's name and open to installing.
+const manifest = JSON.stringify({
+	...JSON.parse(sharedManifest),
+	name: "Quickname",
+	short_name: "Quickname",
+	description: "Not your average link shortener.",
+	display: "standalone",
+});
+
+// The favicon set (branding/favicons), served at the same paths as on ayoo.by, which are also
+// the ones browsers ask for unprompted (/favicon.ico, /apple-touch-icon.png).
 const faviconHeaders = (ct) => ({ "content-type": ct, "cache-control": "public, max-age=86400" });
 
 // Fraunces and Inter (branding/fonts), served at /qnfont/<file> for the @font-face rules in
@@ -132,13 +139,12 @@ const meshCanvas = `<canvas class="hero__mesh" data-sage-mesh aria-hidden="true"
 // Compared against the already-lowercased alias, so the entries stay lowercase.
 // "qnmesh" and "qnlens" serve the branding mesh-gradient library and glass module. Browsers cache
 // them for a day, so a glass module that needs new markup or tokens gets a new path. "qnglass" and
-// "qnmaterial" served earlier ones, and pages saved offline still ask for them.
+// "qnmaterial" served earlier ones, and pages saved offline still ask for them. "awnvbg" was the
+// app icon, and older installs may still ask for it.
 const reservedPaths = ["awnvbg", "c2vydmljzs13b3jrzxi", "qnmesh", "qnlens", "qnmaterial", "qnglass"];
 
 async function handleRequest(request, randValues, time) {
 	// Nonce generation must occur prior to defining response bodies.
-	const imageNonce = nonceGenerator(randValues, 1);
-	const manifestNonce = nonceGenerator(randValues, 2);
 	const scriptNonce = nonceGenerator(randValues, 3);
 	const styleNonce = nonceGenerator(randValues, 4);
 
@@ -210,10 +216,10 @@ ${sageStyles}
 	<title>${title}</title>
 
 	<link rel="icon" href="/favicon.ico" sizes="32x32">
-	<link rel="icon" type="image/svg+xml" nonce="${imageNonce}" href="${iconHref}">
+	<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 	<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-
-	<link rel="manifest" nonce="${manifestNonce}" href="data:application/json;base64,ewoJIm5hbWUiOiAiUXVpY2tuYW1lIiwKCSJkZXNjcmlwdGlvbiI6ICJOb3QgeW91ciBhdmVyYWdlIGxpbmsgc2hvcnRlbmVyLiIsCgkiaWNvbnMiOiBbCgkJewoJCQkic3JjIjogImh0dHBzOi8vcXVpY2tuYS5tZS9hd252YmciLAoJCQkic2l6ZXMiOiAiMTkyeDE5MiIsCgkJCSJ0eXBlIjogImltYWdlL3N2Zyt4bWwiCgkJfSwKCQl7CgkJCSJzcmMiOiAiaHR0cHM6Ly9xdWlja25hLm1lL2F3bnZiZyIsCgkJCSJzaXplcyI6ICI1MTJ4NTEyIiwKCQkJInR5cGUiOiAiaW1hZ2Uvc3ZnK3htbCIKCQl9CgldLAoJInN0YXJ0X3VybCI6ICJodHRwczovL3F1aWNrbmEubWUiLAoJImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsCgkiYmFja2dyb3VuZF9jb2xvciI6ICIjZjNmMGU3IiwKCSJ0aGVtZV9jb2xvciI6ICIjZjNmMGU3IiwKCSJwcmVmZXJfcmVsYXRlZF9hcHBsaWNhdGlvbnMiOiBmYWxzZQp9Cg==">
+	<meta name="apple-mobile-web-app-title" content="Quickname">
+	<link rel="manifest" href="/site.webmanifest">
 
 	<meta name="theme-color" content="#f3f0e7">
 
@@ -406,22 +412,26 @@ self.addEventListener('fetch', function (event) {
 		pathname = pathname.toLowerCase();
 
 		if (pathname != "") {
-			if (pathname == "awnvbg") {
-				return new Response(icon, { headers: { "content-type": "image/svg+xml" } });
-			} else if (pathname == "c2vydmljzs13b3jrzxi") {
+			if (pathname == "c2vydmljzs13b3jrzxi") {
 				return new Response(serviceWorker, { headers: { "content-type": "application/javascript" } });
 			} else if (pathname == "qnmesh") {
 				return new Response(meshLib, { headers: faviconHeaders("text/javascript") });
 			} else if (pathname == "qnlens") {
 				return new Response(glassLib, { headers: faviconHeaders("text/javascript") });
 			} else if (pathname == "favicon.svg") {
-				return new Response(icon, { headers: faviconHeaders("image/svg+xml") });
+				return new Response(faviconSvg, { headers: faviconHeaders("image/svg+xml") });
 			} else if (pathname == "favicon.ico") {
 				return new Response(faviconIco, { headers: faviconHeaders("image/x-icon") });
 			} else if (pathname == "favicon-96x96.png") {
 				return new Response(favicon96, { headers: faviconHeaders("image/png") });
 			} else if (pathname == "apple-touch-icon.png") {
 				return new Response(appleTouchIcon, { headers: faviconHeaders("image/png") });
+			} else if (pathname == "web-app-manifest-192x192.png") {
+				return new Response(appIcon192, { headers: faviconHeaders("image/png") });
+			} else if (pathname == "web-app-manifest-512x512.png") {
+				return new Response(appIcon512, { headers: faviconHeaders("image/png") });
+			} else if (pathname == "site.webmanifest") {
+				return new Response(manifest, { headers: { "content-type": "application/manifest+json", "cache-control": "no-cache" } });
 			} else if (pathname.startsWith("qnfont/") && Object.hasOwn(sageFonts, pathname.slice(7))) {
 				return new Response(sageFonts[pathname.slice(7)], { headers: faviconHeaders("font/woff2") });
 			}
@@ -434,7 +444,7 @@ self.addEventListener('fetch', function (event) {
 				return new Response(errorBody, {
 					headers: {
 						"content-type": "text/html",
-						"content-security-policy": `default-src 'none'; base-uri 'self'; connect-src 'self' https://cloudflareinsights.com; form-action 'self'; font-src 'self'; frame-ancestors https://dash.cloudflare.com; img-src data: 'nonce-${imageNonce}' 'self'; manifest-src data: 'nonce-${manifestNonce}'; navigate-to 'self'; prefetch-src 'self'; script-src 'strict-dynamic' 'nonce-${scriptNonce}' 'unsafe-inline'; style-src 'strict-dynamic' 'nonce-${styleNonce}' 'unsafe-inline'; worker-src 'self'`,
+						"content-security-policy": `default-src 'none'; base-uri 'self'; connect-src 'self' https://cloudflareinsights.com; form-action 'self'; font-src 'self'; frame-ancestors https://dash.cloudflare.com; img-src 'self'; manifest-src 'self'; navigate-to 'self'; prefetch-src 'self'; script-src 'strict-dynamic' 'nonce-${scriptNonce}' 'unsafe-inline'; style-src 'strict-dynamic' 'nonce-${styleNonce}' 'unsafe-inline'; worker-src 'self'`,
 						"referrer": "strict-origin",
 						"strict-transport-security": "max-age=15768000",
 						"x-content-type-options": "nosniff",
@@ -449,7 +459,7 @@ self.addEventListener('fetch', function (event) {
 			return new Response(formBody, {
 				headers: {
 					"content-type": "text/html",
-					"content-security-policy": `default-src 'none'; base-uri 'self'; connect-src 'self' https://cloudflareinsights.com; form-action 'self'; font-src 'self'; frame-ancestors https://dash.cloudflare.com; img-src data: 'nonce-${imageNonce}' 'self'; manifest-src data: 'nonce-${manifestNonce}'; navigate-to 'self'; prefetch-src 'self'; script-src 'strict-dynamic' 'nonce-${scriptNonce}' 'unsafe-inline' https://ajax.cloudflare.com https://static.cloudflareinsights.com; style-src 'strict-dynamic' 'nonce-${styleNonce}' 'unsafe-inline'; worker-src 'self'`,
+					"content-security-policy": `default-src 'none'; base-uri 'self'; connect-src 'self' https://cloudflareinsights.com; form-action 'self'; font-src 'self'; frame-ancestors https://dash.cloudflare.com; img-src 'self'; manifest-src 'self'; navigate-to 'self'; prefetch-src 'self'; script-src 'strict-dynamic' 'nonce-${scriptNonce}' 'unsafe-inline' https://ajax.cloudflare.com https://static.cloudflareinsights.com; style-src 'strict-dynamic' 'nonce-${styleNonce}' 'unsafe-inline'; worker-src 'self'`,
 					"referrer": "strict-origin",
 					"strict-transport-security": "max-age=15768000",
 					"x-content-type-options": "nosniff",

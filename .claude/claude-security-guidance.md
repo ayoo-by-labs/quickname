@@ -19,8 +19,9 @@ attacker-controlled.
 ### Content Security Policy (the headline control)
 - **Never weaken `default-src 'none'`.** Add the narrowest directive needed, nothing broader.
 - **Never add `'unsafe-eval'`**, and never add `'unsafe-inline'` to `script-src` without a nonce
-  beside it. Every inline `<style>`/`<script>` and every nonced `<link>` MUST carry its
-  per-request nonce (`imageNonce`/`manifestNonce`/`scriptNonce`/`styleNonce`).
+  beside it. Every inline `<style>`/`<script>` MUST carry its per-request nonce
+  (`scriptNonce`/`styleNonce`). Icons and the manifest are served from this origin, so `img-src`
+  and `manifest-src` stay `'self'`, with no `data:`.
 - Nonces are generated per request in `nonceGenerator()` from `crypto.getRandomValues`. Do not
   make them static, reuse them across responses, or shrink the entropy.
 - Only add an external origin to the CSP if a resource genuinely needs it. When a dependency is
