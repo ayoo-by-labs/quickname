@@ -193,7 +193,7 @@ ${sageStyles}
 			margin-top: 1.8rem; width: 100%; max-width: 27rem; display: grid; justify-items: center; gap: var(--space-pieces);
 		}
 		.qn-form .btn { margin-top: 0.5rem; }
-		.status { display: block; margin-top: 0.5rem; padding: 0.9rem 1.5rem; border-radius: var(--radius-list-outer); font-size: 0.95rem; overflow-wrap: anywhere; }
+		.status { --alpha: var(--glass-tint-alpha-clear); display: block; margin-top: 0.5rem; padding: 0.9rem 1.5rem; border-radius: var(--radius-list-outer); font-size: 0.95rem; overflow-wrap: anywhere; }
 		.status:empty { display: none; }
 		.status a { text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
 
