@@ -1,12 +1,13 @@
-// The Sage design tokens, fonts, icons, favicons and backdrop script come from the branding submodule
+// The Sage design tokens, styles, fonts, icons, favicons and glass script come from the branding submodule
 // (ayoo-by/branding), imported as modules (see the [[rules]] in wrangler.toml), so this file
 // keeps no copy of them. Bump the submodule to pick up a brand change.
 import sageTokens from "./branding/tokens/tokens.css";
+import sageStyles from "./branding/css/sage.css";
 import sunIcon from "./branding/icons/sun.svg";
 import monitorIcon from "./branding/icons/monitor.svg";
 import moonIcon from "./branding/icons/moon.svg";
 import meshLib from "./branding/js/stripe-gradient.js";
-import backdropLib from "./branding/js/backdrop.js";
+import glassLib from "./branding/js/glass.js";
 import faviconSvg from "./branding/favicons/favicon.svg";
 import faviconIco from "./branding/favicons/favicon.ico";
 import favicon96 from "./branding/favicons/favicon-96x96.png";
@@ -123,14 +124,15 @@ const sageTokensCss = sageTokens.replaceAll('url("../fonts/', 'url("/qnfont/');
 // Renders a branding icon the way the Sage theme's icon partial does.
 const sageIcon = (svg) => svg.trim().replace(/^<svg[^>]*>/, '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">');
 
-// The mesh gradient behind the whole page; /qnglass animates it. Its CSS paints a static
+// The mesh gradient behind the whole page; /qnmaterial animates it. Its CSS paints a static
 // gradient for when the script does not run.
 const meshCanvas = `<canvas class="hero__mesh" data-sage-mesh aria-hidden="true"></canvas>`;
 
 // Paths the GET dispatch serves itself; a submitted alias must not shadow them.
 // Compared against the already-lowercased alias, so the entries stay lowercase.
-// "qnmesh" and "qnglass" serve the branding mesh-gradient library and backdrop module.
-const reservedPaths = ["awnvbg", "c2vydmljzs13b3jrzxi", "qnmesh", "qnglass"];
+// "qnmesh" and "qnmaterial" serve the branding mesh-gradient library and glass module; browsers
+// cache them for a day. "qnglass" served the previous module, and pages saved offline still ask for it.
+const reservedPaths = ["awnvbg", "c2vydmljzs13b3jrzxi", "qnmesh", "qnmaterial", "qnglass"];
 
 async function handleRequest(request, randValues, time) {
 	// Nonce generation must occur prior to defining response bodies.
@@ -146,256 +148,62 @@ async function handleRequest(request, randValues, time) {
 		   The shared Sage tokens, springs and font faces from branding/tokens/tokens.css
 		   (ayoo-by/branding), inlined here. Edit them there, never here. */
 ${sageTokensCss}
-		/* Sage uses three materials, each with one job: Liquid Glass for the chrome that
-		   floats (the hero stage, the theme switch), neumorphic surfaces for content on
-		   the canvas (the form tray, its fields and button), and Material 3 Expressive
-		   for colour roles, corner shapes, press morphs and spring motion. */
-
+		/* The components shared with ayoo.by, from branding/css/sage.css: glass, press, focus,
+		   the theme switch, the button and the name on the mesh. */
+${sageStyles}
 		/* ---- Reset ---------------------------------------------------------- */
 		*, *::before, *::after { box-sizing: border-box; }
 		* { margin: 0; }
-		html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+		html { -webkit-text-size-adjust: 100%; }
 		body {
 			font-family: var(--font-sans);
 			font-weight: 400;
 			color: var(--on-surface);
 			background: var(--surface);
 			line-height: 1.6;
-			overflow-x: hidden;
 			-webkit-font-smoothing: antialiased;
 			text-rendering: optimizeLegibility;
-			min-height: 100dvh;
 		}
-		img, svg, video { display: block; max-width: 100%; }
+		svg { display: block; }
 		a { color: inherit; text-decoration: none; }
-		button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+		button { font: inherit; color: inherit; cursor: pointer; border: 0; padding: 0; }
 		::selection { background: var(--primary-container); color: var(--on-primary-container); }
+		h1 { font-family: var(--font-display); font-optical-sizing: auto; color: var(--on-surface); }
 
-		h1, h2, h3, h4 {
-			font-family: var(--font-display);
-			font-weight: 500;
-			line-height: 1.05;
-			letter-spacing: -0.02em;
-			color: var(--on-surface);
-			font-optical-sizing: auto;
+		/* ---- Page: one centred column on the mesh; a short screen scrolls ------ */
+		.hero {
+			min-height: 100dvh; display: grid; align-content: center; justify-items: center;
+			padding: calc(var(--size-button-s) + 2 * var(--space-screen)) var(--space-screen) 2rem;
+			text-align: center;
 		}
+		/* Small text on the moving mesh stays on-surface: its darkest sage would drop
+		   on-surface-variant to about 3:1. */
+		.tagline { margin-top: 1rem; font-size: clamp(1rem, 1.4vw, 1.12rem); }
 
-		/* Focus visibility (a11y): the M3 ring, 3px of secondary 2px outside. */
-		:where(a, button, input, [tabindex]):focus-visible {
-			outline: 3px solid var(--secondary);
-			outline-offset: 2px;
-			border-radius: var(--corner-small);
-		}
-
-		/* ---- Mesh gradient: the animated backdrop -----------------------------
-		   Fills the viewport behind the stage. The library colours it from
-		   --gradient-color-1..4; the CSS gradient shows when it does not run (no
-		   script, no WebGL, reduced motion). Decorative only. */
-		.hero__mesh {
-			position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; display: block;
-			--gradient-color-1: var(--mesh-1); --gradient-color-2: var(--mesh-2);
-			--gradient-color-3: var(--mesh-3); --gradient-color-4: var(--mesh-4);
-			background: linear-gradient(135deg, var(--mesh-3) 0%, var(--mesh-1) 38%, var(--mesh-4) 70%, var(--mesh-2) 100%);
-		}
-
-		/* ---- Theme switch: an M3 Expressive connected toggle group -----------
-		   Options are round at rest, square their corners while pressed, and settle
-		   on corner-medium when selected. On the stage it is the one tinted control:
-		   primary glass with on-primary icons. */
-		.theme-switch {
-			position: relative;
-			display: inline-flex; align-items: center; gap: 0.15rem;
-			padding: 0.25rem; border-radius: var(--corner-full);
-			background: var(--primary);
-			box-shadow: 0 10px 24px -12px rgba(50, 60, 35, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-		}
-		[data-theme="dark"] .theme-switch { box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
-		.theme-switch__btn {
-			position: relative; isolation: isolate;
-			display: inline-flex; align-items: center; justify-content: center;
-			width: 2.25rem; height: 2.25rem; border-radius: var(--corner-full);
-			color: color-mix(in srgb, var(--on-primary) 74%, transparent);
-			transition:
-				border-radius var(--spring-fast-spatial-duration) var(--spring-fast-spatial),
-				background-color var(--spring-fast-effects-duration) var(--spring-fast-effects),
-				color var(--spring-fast-effects-duration) var(--spring-fast-effects);
-		}
-		.theme-switch__btn::before {
-			content: ""; position: absolute; inset: 0; z-index: -1;
-			border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none;
-			transition: opacity var(--spring-fast-effects-duration) var(--spring-fast-effects);
-		}
-		.theme-switch__btn:hover { color: var(--on-primary); }
-		.theme-switch__btn:hover::before { opacity: var(--state-hover); }
-		.theme-switch__btn:active { border-radius: var(--corner-small); }
-		.theme-switch__btn:active::before { opacity: var(--state-pressed); }
-		.theme-switch__btn .ico { width: 1.1rem; height: 1.1rem; }
-		.theme-switch__btn.is-active { background: color-mix(in srgb, var(--on-primary) 20%, transparent); color: var(--on-primary); border-radius: var(--corner-medium); }
-
-		/* ---- Hero: a Liquid Glass stage over the mesh gradient ---------------- */
-		.hero { position: relative; }
-		.hero__stage {
-			position: relative;
-			border-radius: var(--corner-extra-extra-large);
-			overflow: hidden;
-			background: var(--glass-fill-clear);
-			-webkit-backdrop-filter: blur(var(--glass-blur-clear)) saturate(var(--glass-saturate-clear));
-			backdrop-filter: blur(var(--glass-blur-clear)) saturate(var(--glass-saturate-clear));
-			box-shadow: inset 0 0 0 1px var(--glass-rim), inset 0 1px 0 0 var(--glass-highlight), inset 0 -24px 48px -36px var(--glass-highlight);
-			display: flex; flex-direction: column; align-items: center; justify-content: center;
-		}
-		/* The light the glass catches from the upper left: static, the mesh behind does the moving. */
-		.hero__stage::before {
-			content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
-			background: linear-gradient(150deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 30%, transparent 55%);
-		}
-		[data-theme="dark"] .hero__stage::before {
-			background: linear-gradient(150deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 30%, transparent 55%);
-		}
-		/* The lens (/qnglass): the stage hands its glass to a .lens layer clipped to its outline,
-		   with a 1px rim; in Chromium --lens adds the SVG displacement that bends the mesh along
-		   the edges. The stage stays free of a stacking context so the layer's backdrop reaches the mesh. */
-		.hero__stage.has-lens { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
-		.hero__stage.has-lens::before { display: none; }
-		.lens {
-			position: absolute; inset: 0; z-index: 0; pointer-events: none;
-			border-radius: inherit;
-			background: linear-gradient(150deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 30%, transparent 55%), var(--glass-fill-clear);
-			-webkit-backdrop-filter: blur(var(--glass-blur-clear)) saturate(var(--glass-saturate-clear));
-			backdrop-filter: var(--lens,) blur(var(--glass-blur-clear)) saturate(var(--glass-saturate-clear));
-			box-shadow: inset 0 1px 0 0 var(--glass-highlight), inset 0 -24px 48px -36px var(--glass-highlight);
-		}
-		[data-theme="dark"] .lens {
-			background: linear-gradient(150deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 30%, transparent 55%), var(--glass-fill-clear);
-		}
-		.lens__rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-		.lens__rim path { fill: none; stroke: var(--glass-rim); stroke-width: 2; }
-
-		/* Top bar */
-		.hero__topbar {
-			position: absolute; top: 0; left: 0; right: 0; z-index: 4;
-			display: flex; align-items: center; justify-content: flex-end;
-			padding: clamp(1rem, 2.4vw, 1.6rem) clamp(1.2rem, 3vw, 2.2rem);
-		}
-
-		/* Centred headline */
-		.hero__head { position: relative; z-index: 2; width: 100%; max-width: 60rem; padding: 0 clamp(1.25rem, 5vw, 2rem); text-align: center; display: flex; flex-direction: column; align-items: center; }
-		.hero h1 { font-size: clamp(2.9rem, 9.5vw, 6.8rem); font-weight: 600; letter-spacing: -0.035em; line-height: 1.02; margin: 0; }
-		/* The first part takes primary at the emphasised weight and the second stays
-		   on-surface italic 400. The right padding stops the italic final letter from
-		   being clipped. */
-		.hero__fn { color: var(--primary); }
-		.hero__ln { color: var(--on-surface); font-style: italic; font-weight: 400; padding-right: 0.12em; }
-
-		/* Hero responsive */
-		@media (max-width: 620px) {
-			.hero__stage { border-radius: 1.75rem; }
-			.hero__topbar { padding: 0.9rem 1rem; }
-		}
-
-		/* ---- No-scroll home: hero fills the viewport -------------------------- */
-		body.is-home { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
-		body.is-home main { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
-		body.is-home .hero {
-			flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column;
-			--pad-y: clamp(1rem, 3vh, 2.25rem);
-			--pad-x: clamp(1.25rem, 4vw, 3rem);
-			padding: var(--pad-y) var(--pad-x);
-		}
-		body.is-home .hero__stage { flex: 1; min-height: 0; min-width: 0; }
-
-		/* ---- Entrance animations ---------------------------------------------- */
-		/* Entrances ride the slow spatial spring, so they settle with M3 Expressive's
-		   slight overshoot; opacity rides the effects spring, which never overshoots. */
-		@keyframes fade-up   { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
-		@keyframes fade-in   { from { opacity: 0; } to { opacity: 1; } }
-
-		.enter { opacity: 0; animation: fade-up var(--spring-slow-spatial-duration) var(--spring-slow-spatial) forwards; animation-delay: var(--d, 0s); }
-		.enter--fade { animation-name: fade-in; animation-duration: var(--spring-slow-effects-duration); animation-timing-function: var(--spring-slow-effects); }
-
-		/* ---- Form: a neumorphic tray resting on the glass ---------------------
-		   The tray is opaque canvas, so the fields can be true neumorphic wells and
-		   the button a true raised surface; the glass around it stays one layer. */
-		/* On clear glass over the moving mesh, small text stays on-surface: the mesh's darkest sage
-		   would drop on-surface-variant to about 3.6:1. */
-		.tagline { margin-top: 1rem; color: var(--on-surface); font-size: clamp(1rem, 1.4vw, 1.12rem); }
-		.qn-form {
-			margin-top: 1.8rem; width: 100%; max-width: 27rem;
-			display: flex; flex-direction: column; gap: 0.85rem;
-			padding: 1.25rem;
-			border-radius: var(--corner-extra-large);
-			background: var(--surface);
-			box-shadow: var(--neu-raised-lg);
-		}
-		/* Fields are inset wells with an M3 active indicator along the bottom (outline,
-		   3:1), which gives each field an edge that passes on its own. */
+		/* ---- Form: solid rows, the same block as a list on ayoo.by ------------- */
+		.qn-form { margin-top: 1.8rem; width: 100%; max-width: 27rem; display: grid; gap: var(--space-cells); }
+		/* The outline gives each field an edge that passes 3:1 on its own. */
 		.field {
-			width: 100%; min-height: 3rem; padding: 0.75rem 1.2rem; text-align: center; font: inherit; color: var(--on-surface);
-			background: var(--surface); border: 0; border-radius: var(--corner-large-increased);
-			outline: 0;
-			box-shadow: var(--neu-inset), inset 0 -1px 0 0 var(--outline);
-			transition: box-shadow var(--spring-fast-effects-duration) var(--spring-fast-effects);
+			width: 100%; height: var(--size-button-m); padding-inline: 1.25rem; text-align: center;
+			font: inherit; color: var(--on-surface); background: var(--surface);
+			border: 1px solid var(--outline); border-radius: var(--radius-list-inner);
 		}
+		.field:first-of-type { border-start-start-radius: var(--radius-list-outer); border-start-end-radius: var(--radius-list-outer); }
+		.field:nth-of-type(3) { border-end-start-radius: var(--radius-list-outer); border-end-end-radius: var(--radius-list-outer); }
 		.field::placeholder { color: var(--on-surface-variant); opacity: 1; }
-		.field:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; box-shadow: var(--neu-inset), inset 0 -2px 0 0 var(--primary); }
-		/* The filled button: primary, extruded like the rest of the tray, pressed inset
-		   with the M3 Expressive press morph. */
-		.btn {
-			position: relative; isolation: isolate;
-			display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem;
-			min-height: 2.75rem; padding: 0.7rem 1.6rem; margin-top: 0.2rem;
-			border-radius: var(--corner-full);
-			font-weight: 600; font-size: 0.95rem;
-			background: var(--primary); color: var(--on-primary);
-			box-shadow: var(--neu-raised);
-			transition:
-				border-radius var(--spring-fast-spatial-duration) var(--spring-fast-spatial),
-				transform var(--spring-fast-spatial-duration) var(--spring-fast-spatial),
-				box-shadow var(--spring-fast-effects-duration) var(--spring-fast-effects);
-		}
-		.btn::before {
-			content: ""; position: absolute; inset: 0; z-index: -1;
-			border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none;
-			transition: opacity var(--spring-fast-effects-duration) var(--spring-fast-effects);
-		}
-		.btn:hover::before { opacity: var(--state-hover); }
-		.btn:active { border-radius: var(--corner-medium); box-shadow: var(--neu-inset-sm); transform: scale(0.98); }
-		.btn:active::before { opacity: var(--state-pressed); }
-		.qn-form .btn { align-self: center; }
-		.status { display: block; min-height: 1.4em; color: var(--on-surface-variant); font-size: 0.95rem; }
+		.field:focus-visible { position: relative; z-index: 1; }
+		.qn-form .btn { justify-self: center; margin-top: 1rem; }
+		.status { margin-top: 1rem; padding: 0.9rem 1.25rem; border-radius: var(--radius-list-outer); background: var(--surface); font-size: 0.95rem; overflow-wrap: anywhere; }
 		.status:empty { display: none; }
-		.status a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--outline-variant); font-weight: 500; }
+		.status a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
 
-		/* ---- Entrance stagger delays ------------------------------------------- */
-		.hero__topbar .enter { --d: .1s; }
-		.hero__head .enter:nth-child(1) { --d: .08s; }
-		.hero__head .enter:nth-child(2) { --d: .16s; }
-		.hero__head .enter:nth-child(3) { --d: .24s; }
+		/* ---- Entrance stagger ------------------------------------------------- */
+		.enter:nth-child(2) { --d: .08s; }
+		.enter:nth-child(3) { --d: .16s; }
 
-		/* ---- 404 heading + sad face ---------------------------------------------
-		   Scoped under .hero so it outranks the .hero h1 size, which it otherwise lost to. */
-		.hero .oops { font-family: var(--font-display); font-optical-sizing: auto; font-weight: 600; font-style: normal; color: var(--on-surface); font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.06; letter-spacing: -0.02em; text-wrap: balance; }
-		.sad { margin-top: 0.8rem; font-family: var(--font-display); font-size: clamp(1.8rem, 6vw, 2.6rem); color: var(--on-surface-variant); }
-
-		/* ---- Accessibility settings ---------------------------------------------- */
-		@media (prefers-reduced-transparency: reduce) {
-			.hero__stage, .lens { background: var(--surface-container-low); -webkit-backdrop-filter: none; backdrop-filter: none; }
-			.hero__stage.has-lens { background: none; }
-			.hero__stage::before { display: none; }
-		}
-		@media (prefers-contrast: more) {
-			.hero__stage, .lens { --glass-rim: var(--outline); }
-			.qn-form, .btn { outline: 1px solid var(--outline); outline-offset: -1px; }
-			.field { box-shadow: var(--neu-inset), inset 0 0 0 1px var(--outline); }
-		}
-
-		/* ---- Reduced motion ----------------------------------------------------- */
-		@media (prefers-reduced-motion: reduce) {
-			html { scroll-behavior: auto; }
-			*, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-			.enter { opacity: 1 !important; transform: none !important; }
-			.btn:active { transform: none; }
-		}
+		/* ---- 404 ---------------------------------------------------------------- */
+		.oops { font-weight: 600; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.06; letter-spacing: -0.02em; text-wrap: balance; max-width: 16em; }
+		.sad { margin-top: 0.8rem; font-family: var(--font-display); font-size: clamp(1.8rem, 6vw, 2.6rem); }
 	</style>`;
 
 	const themeInit = `<script nonce="${scriptNonce}">
@@ -420,27 +228,25 @@ ${sageTokensCss}
 	${sageStyle}
 </head>`;
 
-	const heroTopbar = `				<div class="hero__topbar">
-					<div class="theme-switch enter enter--fade" role="group" aria-label="Colour theme">
-						<button class="theme-switch__btn" type="button" data-theme-set="light" aria-label="Light theme" title="Light">${sageIcon(sunIcon)}</button>
-						<button class="theme-switch__btn" type="button" data-theme-set="auto" aria-label="Match system theme" title="System">${sageIcon(monitorIcon)}</button>
-						<button class="theme-switch__btn" type="button" data-theme-set="dark" aria-label="Dark theme" title="Dark">${sageIcon(moonIcon)}</button>
-					</div>
-				</div>`;
+	const themeSwitch = `<div class="theme-switch" data-glass data-connected role="group" aria-label="Colour theme">
+		<button type="button" data-piece data-theme-set="light" aria-label="Light theme" title="Light">${sageIcon(sunIcon)}</button>
+		<button type="button" data-piece data-theme-set="auto" aria-label="Match system theme" title="System">${sageIcon(monitorIcon)}</button>
+		<button type="button" data-piece data-theme-set="dark" aria-label="Dark theme" title="Dark">${sageIcon(moonIcon)}</button>
+	</div>`;
 
 	const pageScripts = `	<script type="module" nonce="${scriptNonce}">
 		import { Gradient } from "/qnmesh";
-		import { mesh, lens } from "/qnglass";
+		import { mesh, glass } from "/qnmaterial";
+		glass();
 		mesh(Gradient);
-		lens();
 	</script>
 	<script nonce="${scriptNonce}">
 	(function(){
 		var root = document.documentElement;
 		var mql = matchMedia("(prefers-color-scheme:dark)");
 		var resolve = function(p){ return p==="auto" ? (mql.matches?"dark":"light") : p; };
-		var btns = [].slice.call(document.querySelectorAll(".theme-switch__btn[data-theme-set]"));
-		function paintBtns(pref){ btns.forEach(function(b){ var on=b.dataset.themeSet===pref; b.classList.toggle("is-active",on); b.setAttribute("aria-pressed",String(on)); }); }
+		var btns = [].slice.call(document.querySelectorAll("[data-theme-set]"));
+		function paintBtns(pref){ btns.forEach(function(b){ b.setAttribute("aria-pressed",String(b.dataset.themeSet===pref)); }); }
 		function apply(pref){
 			var mode = resolve(pref);
 			root.dataset.theme=mode; root.dataset.themePref=pref;
@@ -464,18 +270,12 @@ ${sageTokensCss}
 
 ${pageHead(randomTitle())}
 
-<body class="is-home">
-	<main>
-		<section class="hero">
-			${meshCanvas}
-			<div class="hero__stage" data-sage-lens>
-${heroTopbar}
-				<div class="hero__head">
-					<h1 class="oops enter">This is not the page you were looking for<span class="hero__fn">.</span></h1>
-					<p class="sad enter">:'(</p>
-				</div>
-			</div>
-		</section>
+<body>
+	${meshCanvas}
+	${themeSwitch}
+	<main class="hero">
+		<h1 class="oops enter">This is not the page you were looking for<span class="hero__fn">.</span></h1>
+		<p class="sad enter">:'(</p>
 	</main>
 ${pageScripts}
 </body>
@@ -487,74 +287,68 @@ ${pageScripts}
 
 ${pageHead("Quickname Link Shortener")}
 
-<body class="is-home">
-	<main>
-		<section class="hero">
-			${meshCanvas}
-			<div class="hero__stage" data-sage-lens>
-${heroTopbar}
-				<div class="hero__head">
-					<h1 class="enter"><span class="hero__fn">Quickna</span><span class="hero__ln">me</span></h1>
-					<p class="tagline enter"><s>Not</s> your average link shortener.</p>
-					<div class="qn-form enter">
-						<input class="field" type="text" id="url" placeholder="URL" required>
-						<input class="field" type="text" id="alias" placeholder="Alias (optional)">
-						<input class="field" type="text" id="totp" placeholder="TOTP (optional)">
-						<!--sse-->
-						<button id="submit" class="btn" type="button">Shorten</button>
-						<script nonce="${scriptNonce}">
-						let pending = false;
+<body>
+	${meshCanvas}
+	${themeSwitch}
+	<main class="hero">
+		<h1 class="hero__name enter"><span class="hero__fn">Quickna</span><span class="hero__ln">me</span></h1>
+		<p class="tagline enter"><s>Not</s> your average link shortener.</p>
+		<div class="qn-form enter">
+			<input class="field" type="text" id="url" placeholder="URL" aria-label="URL" required>
+			<input class="field" type="text" id="alias" placeholder="Alias (optional)" aria-label="Alias (optional)">
+			<input class="field" type="text" id="totp" placeholder="TOTP (optional)" aria-label="TOTP (optional)">
+			<!--sse-->
+			<button id="submit" class="btn btn--primary press" type="button">Shorten</button>
+			<script nonce="${scriptNonce}">
+			let pending = false;
 
-						function submitRequest() {
-							if (pending) {
-								return;
-							}
-							pending = true;
-							document.getElementById("status").innerText = "Shrinking the URL...";
-							fetch("/", {
-								method: "POST",
-								body: JSON.stringify({
-									origin: document.getElementById("url").value,
-									alias: document.getElementById("alias").value,
-									totp: document.getElementById("totp").value
-								}),
-								headers: {
-									"Content-Type": "application/json"
-								}
-							})
-								.then((response) => response.text())
-								.then((text) => {
-									document.getElementById("status").innerHTML = text;
-									const link = document.getElementById("redirLink");
-									if (link) {
-										navigator.clipboard.writeText(link.href).catch(() => {});
-									}
-								})
-								.catch(() => {
-									document.getElementById("status").innerText = "Something went wrong. Please try again.";
-								})
-								.finally(() => {
-									pending = false;
-								});
+			function submitRequest() {
+				if (pending) {
+					return;
+				}
+				pending = true;
+				document.getElementById("status").innerText = "Shrinking the URL...";
+				fetch("/", {
+					method: "POST",
+					body: JSON.stringify({
+						origin: document.getElementById("url").value,
+						alias: document.getElementById("alias").value,
+						totp: document.getElementById("totp").value
+					}),
+					headers: {
+						"Content-Type": "application/json"
+					}
+				})
+					.then((response) => response.text())
+					.then((text) => {
+						document.getElementById("status").innerHTML = text;
+						const link = document.getElementById("redirLink");
+						if (link) {
+							navigator.clipboard.writeText(link.href).catch(() => {});
 						}
+					})
+					.catch(() => {
+						document.getElementById("status").innerText = "Something went wrong. Please try again.";
+					})
+					.finally(() => {
+						pending = false;
+					});
+			}
 
-						function submitOnEnter(event) {
-							if (event.key === 'Enter') {
-								submitRequest();
-							}
-						}
+			function submitOnEnter(event) {
+				if (event.key === 'Enter') {
+					submitRequest();
+				}
+			}
 
-						document.getElementById("url").addEventListener("keypress", submitOnEnter);
-						document.getElementById("alias").addEventListener("keypress", submitOnEnter);
-						document.getElementById("totp").addEventListener("keypress", submitOnEnter);
-						document.getElementById("submit").addEventListener("click", submitRequest);
-					</script>
-						<!--/sse-->
-						<label class="status" id="status"></label>
-					</div>
-				</div>
-			</div>
-		</section>
+			document.getElementById("url").addEventListener("keypress", submitOnEnter);
+			document.getElementById("alias").addEventListener("keypress", submitOnEnter);
+			document.getElementById("totp").addEventListener("keypress", submitOnEnter);
+			document.getElementById("submit").addEventListener("click", submitRequest);
+		</script>
+			<!--/sse-->
+			<p class="status" id="status" role="status"></p>
+		</div>
 	</main>
 ${pageScripts}
 </body>
@@ -624,8 +418,8 @@ self.addEventListener('fetch', function (event) {
 				return new Response(serviceWorker, { headers: { "content-type": "application/javascript" } });
 			} else if (pathname == "qnmesh") {
 				return new Response(meshLib, { headers: faviconHeaders("text/javascript") });
-			} else if (pathname == "qnglass") {
-				return new Response(backdropLib, { headers: faviconHeaders("text/javascript") });
+			} else if (pathname == "qnmaterial") {
+				return new Response(glassLib, { headers: faviconHeaders("text/javascript") });
 			} else if (pathname == "favicon.svg") {
 				return new Response(icon, { headers: faviconHeaders("image/svg+xml") });
 			} else if (pathname == "favicon.ico") {
