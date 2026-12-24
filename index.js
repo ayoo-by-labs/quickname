@@ -124,15 +124,16 @@ const sageTokensCss = sageTokens.replaceAll('url("../fonts/', 'url("/qnfont/');
 // Renders a branding icon the way the Sage theme's icon partial does.
 const sageIcon = (svg) => svg.trim().replace(/^<svg[^>]*>/, '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">');
 
-// The mesh gradient behind the whole page; /qnmaterial animates it. Its CSS paints a static
+// The mesh gradient behind the whole page; /qnlens animates it. Its CSS paints a static
 // gradient for when the script does not run.
 const meshCanvas = `<canvas class="hero__mesh" data-sage-mesh aria-hidden="true"></canvas>`;
 
 // Paths the GET dispatch serves itself; a submitted alias must not shadow them.
 // Compared against the already-lowercased alias, so the entries stay lowercase.
-// "qnmesh" and "qnmaterial" serve the branding mesh-gradient library and glass module; browsers
-// cache them for a day. "qnglass" served the previous module, and pages saved offline still ask for it.
-const reservedPaths = ["awnvbg", "c2vydmljzs13b3jrzxi", "qnmesh", "qnmaterial", "qnglass"];
+// "qnmesh" and "qnlens" serve the branding mesh-gradient library and glass module. Browsers cache
+// them for a day, so a glass module that needs new markup or tokens gets a new path. "qnglass" and
+// "qnmaterial" served earlier ones, and pages saved offline still ask for them.
+const reservedPaths = ["awnvbg", "c2vydmljzs13b3jrzxi", "qnmesh", "qnlens", "qnmaterial", "qnglass"];
 
 async function handleRequest(request, randValues, time) {
 	// Nonce generation must occur prior to defining response bodies.
@@ -180,22 +181,15 @@ ${sageStyles}
 		   on-surface-variant to about 3:1. */
 		.tagline { margin-top: 1rem; font-size: clamp(1rem, 1.4vw, 1.12rem); }
 
-		/* ---- Form: solid rows, the same block as a list on ayoo.by ------------- */
-		.qn-form { margin-top: 1.8rem; width: 100%; max-width: 27rem; display: grid; gap: var(--space-cells); }
-		/* The outline gives each field an edge that passes 3:1 on its own. */
-		.field {
-			width: 100%; height: var(--size-button-m); padding-inline: 1.25rem; text-align: center;
-			font: inherit; color: var(--on-surface); background: var(--surface);
-			border: 1px solid var(--outline); border-radius: var(--radius-list-inner);
+		/* ---- Form: glass on the mesh ------------------------------------------ */
+		.qn-form {
+			--bevel: var(--glass-bevel-56); --extrusion: var(--glass-extrusion-56);
+			margin-top: 1.8rem; width: 100%; max-width: 27rem; display: grid; justify-items: center; gap: var(--space-pieces);
 		}
-		.field:first-of-type { border-start-start-radius: var(--radius-list-outer); border-start-end-radius: var(--radius-list-outer); }
-		.field:nth-of-type(3) { border-end-start-radius: var(--radius-list-outer); border-end-end-radius: var(--radius-list-outer); }
-		.field::placeholder { color: var(--on-surface-variant); opacity: 1; }
-		.field:focus-visible { position: relative; z-index: 1; }
-		.qn-form .btn { justify-self: center; margin-top: 1rem; }
-		.status { margin-top: 1rem; padding: 0.9rem 1.25rem; border-radius: var(--radius-list-outer); background: var(--surface); font-size: 0.95rem; overflow-wrap: anywhere; }
+		.qn-form .btn { margin-top: 0.5rem; }
+		.status { display: block; margin-top: 0.5rem; padding: 0.9rem 1.5rem; border-radius: var(--radius-list-outer); font-size: 0.95rem; overflow-wrap: anywhere; }
 		.status:empty { display: none; }
-		.status a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+		.status a { text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
 
 		/* ---- Entrance stagger ------------------------------------------------- */
 		.enter:nth-child(2) { --d: .08s; }
@@ -236,7 +230,7 @@ ${sageStyles}
 
 	const pageScripts = `	<script type="module" nonce="${scriptNonce}">
 		import { Gradient } from "/qnmesh";
-		import { mesh, glass } from "/qnmaterial";
+		import { mesh, glass } from "/qnlens";
 		glass();
 		mesh(Gradient);
 	</script>
@@ -293,12 +287,12 @@ ${pageHead("Quickname Link Shortener")}
 	<main class="hero">
 		<h1 class="hero__name enter"><span class="hero__fn">Quickna</span><span class="hero__ln">me</span></h1>
 		<p class="tagline enter"><s>Not</s> your average link shortener.</p>
-		<div class="qn-form enter">
-			<input class="field" type="text" id="url" placeholder="URL" aria-label="URL" required>
-			<input class="field" type="text" id="alias" placeholder="Alias (optional)" aria-label="Alias (optional)">
-			<input class="field" type="text" id="totp" placeholder="TOTP (optional)" aria-label="TOTP (optional)">
+		<div class="qn-form enter" data-glass>
+			<input class="field" data-piece type="text" id="url" placeholder="URL" aria-label="URL" required>
+			<input class="field" data-piece type="text" id="alias" placeholder="Alias (optional)" aria-label="Alias (optional)">
+			<input class="field" data-piece type="text" id="totp" placeholder="TOTP (optional)" aria-label="TOTP (optional)">
 			<!--sse-->
-			<button id="submit" class="btn btn--primary press" type="button">Shorten</button>
+			<button id="submit" class="btn btn--primary" type="button" data-piece>Shorten</button>
 			<script nonce="${scriptNonce}">
 			let pending = false;
 
@@ -347,7 +341,7 @@ ${pageHead("Quickname Link Shortener")}
 			document.getElementById("submit").addEventListener("click", submitRequest);
 		</script>
 			<!--/sse-->
-			<p class="status" id="status" role="status"></p>
+			<p class="status" id="status" data-piece role="status"></p>
 		</div>
 	</main>
 ${pageScripts}
@@ -418,7 +412,7 @@ self.addEventListener('fetch', function (event) {
 				return new Response(serviceWorker, { headers: { "content-type": "application/javascript" } });
 			} else if (pathname == "qnmesh") {
 				return new Response(meshLib, { headers: faviconHeaders("text/javascript") });
-			} else if (pathname == "qnmaterial") {
+			} else if (pathname == "qnlens") {
 				return new Response(glassLib, { headers: faviconHeaders("text/javascript") });
 			} else if (pathname == "favicon.svg") {
 				return new Response(icon, { headers: faviconHeaders("image/svg+xml") });

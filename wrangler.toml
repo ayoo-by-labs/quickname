@@ -20,7 +20,7 @@ send_metrics = false
 
 # Sage design tokens, styles, fonts, icons, favicons and the glass script come from the branding
 # submodule (ayoo-by/branding) as imported modules: text for CSS, SVG and the browser-side
-# scripts in branding/js (served at /qnmesh and /qnmaterial), bytes for the rest. The two
+# scripts in branding/js (served at /qnmesh and /qnlens), bytes for the rest. The two
 # script globs name the files and start with * because wrangler renames a file before it
 # loads it (<hash>-glass.js), so a pattern with a folder in it stops matching; a bare
 # **/*.js would also catch index.js itself.
